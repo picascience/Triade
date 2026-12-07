@@ -25,4 +25,5 @@ C'est ce qui permet le mode exposé, et le calcul « et si un seul membre avait 
 - **Performances** : un seul matériau, modèles regroupés (instancing), ombres recalculées une image sur deux. Si la machine peine, le jeu baisse seul la résolution, puis les ombres.
 - **Un seul fichier** : le jeu complet tient dans un `index.html` qui s'ouvre sans Internet.
 - **Votes simulés** : la démo utilise trois doctrines programmées (Sécurité, Liberté, Progrès), et l'écran le dit. Elle ne prétend pas être Claude, Gemini ou My AI.
-- **GitHub** : le déploiement est prêt (`.github/workflows/pages.yml`), mais le dépôt n'a pas été créé, faute de connexion GitHub sur ce PC.
+- **Publication** : chaque envoi sur `main` met à jour la version en ligne (branche `gh-pages`) ; chaque étiquette `v*` construit le `.exe` et le met dans les Releases.
+- **Téléphone** : interface adaptée debout et couché, pincer pour zoomer.

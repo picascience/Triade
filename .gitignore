@@ -2,3 +2,5 @@ node_modules
 dist
 .claude
 public
+paquet
+sortie

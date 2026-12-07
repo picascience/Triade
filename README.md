@@ -3,7 +3,9 @@
 Une ville 3D gouvernée par trois IA qui votent chaque loi.
 
 ## Jouer
-Double-clique sur `TRIADE.exe`. En secours, `TRIADE.html` s'ouvre dans Chrome ou Edge, même sans Internet.
+- **En ligne (PC et téléphone)** : https://picascience.github.io/Triade/
+- **Windows** : [télécharger TRIADE.exe](https://github.com/picascience/Triade/releases/latest/download/TRIADE.exe), puis double-cliquer.
+- **Sans Internet** : [TRIADE.html](https://github.com/picascience/Triade/releases/latest/download/TRIADE.html) s'ouvre dans Chrome ou Edge.
 
 1. **Nouvelle partie**, puis « Fonder la ville ».
 2. Appuie sur **C** pour copier le prompt, et colle-le dans les trois IA.

@@ -1,0 +1,11 @@
+{
+  "appId": "fr.triade.jeu",
+  "productName": "TRIADE",
+  "electronVersion": "45.6.1",
+  "directories": { "app": "paquet", "output": "sortie" },
+  "files": ["**/*"],
+  "electronLanguages": ["fr", "en-US"],
+  "npmRebuild": false,
+  "win": { "target": [{ "target": "portable", "arch": ["x64"] }], "icon": "electron/icone.ico" },
+  "portable": { "artifactName": "TRIADE.exe", "unpackDirName": "TRIADE-jeu", "splashImage": "electron/splash.bmp" }
+}

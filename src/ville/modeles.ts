@@ -377,7 +377,8 @@ export function fabriquer(): Record<string, THREE.BufferGeometry> {
     return p.finir();
   })();
 
+  // Les modèles Kenney regardent vers -z ; le trafic roule vers +z : demi-tour.
   for (const v of ['sedan', 'taxi', 'suv', 'hatchbackSports', 'van', 'truck', 'delivery', 'police', 'firetruck', 'ambulance', 'tractor', 'garbageTruck'])
-    g['v_' + v] = new Plan(1).piece('voitures/' + v, { s: 0.38 }).finir();
+    g['v_' + v] = new Plan(1).piece('voitures/' + v, { s: 0.38, ry: Math.PI }).finir();
   return g;
 }

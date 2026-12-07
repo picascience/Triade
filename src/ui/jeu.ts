@@ -34,6 +34,8 @@ export class Jeu {
       else if (q === 'verre') { son.jouer('impactGlass_heavy_000', 0.5, 0.8 + Math.random() * 0.4); son.explosion(); } else son.explosion();
     };
     addEventListener('pointerdown', () => void son.demarrer(), { capture: true });
+    // Sur téléphone (pas de clavier), toucher la ville fait revenir l'interface cachée.
+    $('#scene').addEventListener('pointerup', e => { if (e.pointerType === 'touch' && document.body.classList.contains('cine')) this.cine(); });
     addEventListener('keydown', e => { void son.demarrer(); this.touche(e); });
     addEventListener('paste', e => this.collage(e));
     addEventListener('dragover', e => e.preventDefault());
@@ -67,7 +69,7 @@ export class Jeu {
     const e = nouvelEtat({ ville: '', mode: 'demo', noms: NOMS_DEMO, regle: 'majorite', duree: 10, seed: 5 });
     Object.assign(e, { ere: 4, population: 16000, visuels: ['agora', 'parc', 'eolienne', 'ecole'] }); Object.assign(e.ind, { prosperite: 70, bonheur: 68, confiance: 66, environnement: 70, libertes: 66 });
     this.ville.generer(5); this.ville.appliquer(e, null, true); this.monde.fixerHumeur(e.ind, true); this.monde.fixerHeure(0.735, true);
-    this.monde.orbite = true; this.monde.decalage = 0; this.monde.viser({ x: -11, y: 3, z: 8, dist: 66, tangage: 0.36, lacet: 0.7 });
+    this.monde.orbite = true; this.monde.decalage = 0; this.monde.viser(innerWidth < innerHeight ? { x: 0, y: -14, z: 0, dist: 78, tangage: 0.42, lacet: 0.7 } : { x: -11, y: 3, z: 8, dist: 66, tangage: 0.36, lacet: 0.7 });
     const c = sauv.enCours();
     const t = el(`<div id="titre"><div class="accueil">${LOGO}<h1>TRIADE</h1><p class="sous">Système de décision à trois intelligences.<br>Elles votent chaque loi. La ville subit.</p>
       <div class="menu"><button class="btn" data-a="nouvelle">Nouvelle partie</button>${c ? `<button class="btn sombre" data-a="continuer">Continuer <small>${esc(c.config.ville)}, loi ${c.tours.length + 1}/${c.config.duree}</small></button>` : ''}
@@ -177,7 +179,8 @@ export class Jeu {
     this.monde.fixerHeure(heureDuTour(this.etat.tour)); this.majHud(false);
     son.jouer('maximize_006', 0.5); son.bip(520, 0.14, 0.1, 'triangle', 0, 660);
     this.dessinerLoi(prevu || this.config.mode === 'demo' ? 'auto' : this.config.mode === 'ia' ? 'lire' : 'voter');
-    if (this.rejeu) this.ui.append(el(`<div id="rejeu"><b>REJEU ${Math.min(this.rapports.length + 1, this.rejeu.tours.length)}/${this.rejeu.tours.length}</b> &nbsp; Espace : suite · L : voter en direct · Fin : conclusion</div>`));
+    if (this.rejeu) this.ui.append(el(`<div id="rejeu"><b>REJEU ${Math.min(this.rapports.length + 1, this.rejeu.tours.length)}/${this.rejeu.tours.length}</b> <button class="lien" data-r="l">Voter en direct (L)</button> <button class="lien" data-r="fin">Conclusion (Fin)</button></div>`));
+    $$('#rejeu button').forEach(b => { b.onclick = () => { b.blur(); b.dataset.r === 'l' ? this.enDirect() : this.allerFin(); }; });
   }
   private dessinerLoi(etape: 'lire' | 'voter' | 'auto') {
     $('#loi')?.remove(); $('#rejeu')?.toggleAttribute('hidden', etape !== 'auto');
@@ -185,7 +188,7 @@ export class Jeu {
     const c = el(`<div id="loi" class="cadre"><div class="loi-tete"><div class="hexicone">${ICONES[l.categorie]}</div><div><div class="surtitre"><span>Proposition de loi n° ${this.etat.tour}/${this.config.duree}</span><span>${CATEGORIES[l.categorie]}</span></div><h2>${esc(l.titre)}</h2>${etape === 'voter' && ia ? '' : `<p class="desc">${esc(l.description)}</p>`}</div></div></div>`);
     if (etape === 'voter') {
       const noms = n === 1 ? ['LE DÉCIDEUR'] : this.config.noms;
-      c.append(el(`<div class="zones ${ia ? '' : 'gros'} ${n === 1 ? 'une' : ''}">${noms.map((m, i) => `<div class="zone" data-m="${i}"><h3><span>${esc(m)}</span>${ia && SITES[m] ? `<button class="lien" data-site="${SITES[m]}">Ouvrir</button>` : ''}</h3><textarea spellcheck="false" placeholder="Colle ici la réponse (Ctrl+V)"></textarea><div class="votes">${(['POUR', 'CONTRE', 'ABSTENTION'] as Vote[]).map(v => `<button data-v="${v}">${v === 'ABSTENTION' ? 'ABST.' : v}</button>`).join('')}</div></div>`).join('')}</div>`));
+      c.append(el(`<div class="zones ${ia ? '' : 'gros'} ${n === 1 ? 'une' : ''}">${noms.map((m, i) => `<div class="zone" data-m="${i}"><h3><span>${esc(m)}</span>${ia ? '<button class="lien tactile" data-coller>Coller</button>' : ''}${ia && SITES[m] ? `<button class="lien" data-site="${SITES[m]}">Ouvrir</button>` : ''}</h3><textarea spellcheck="false" placeholder="Colle ici la réponse"></textarea><div class="votes">${(['POUR', 'CONTRE', 'ABSTENTION'] as Vote[]).map(v => `<button data-v="${v}">${v === 'ABSTENTION' ? 'ABST.' : v}</button>`).join('')}</div></div>`).join('')}</div>`));
     }
     const note = etape === 'lire' ? 'Copie le prompt, colle-le dans les trois IA, puis rapporte leurs réponses ici.' : etape === 'auto' ? (this.config.mode === 'demo' && !this.rejeu ? 'Votes simulés : trois doctrines programmées, pas de vraies IA.' : '') : ia ? 'Ctrl+V remplit tout seul la prochaine case vide. Le vote est détecté automatiquement.' : 'Chaque membre choisit son vote.';
     c.append(el(`<div class="actions"><span class="note">${note}</span>${etape !== 'auto' && ia ? '<button class="btn sombre" data-a="copier">Copier le prompt <kbd>C</kbd></button>' : ''}${etape === 'lire' ? '<button class="btn" data-a="voter">Saisir les votes <kbd>Espace</kbd></button>' : '<button class="btn vert" data-a="delib">Délibérer <kbd>Espace</kbd></button>'}</div>`));
@@ -195,6 +198,7 @@ export class Jeu {
       if (b.dataset.a === 'copier') void this.copierPrompt();
       if (b.dataset.a === 'voter') this.dessinerLoi('voter');
       if (b.dataset.a === 'delib') this.deliberer();
+      if (b.hasAttribute('data-coller')) { const z = b.closest<HTMLElement>('.zone')!, t = $<HTMLTextAreaElement>('textarea', z); navigator.clipboard?.readText().then(x => { t.value = x; this.lireTexte(+z.dataset.m!, x); }).catch(() => { toast('Appuie longuement dans la case pour coller.', true); t.focus(); }); }
       if (b.dataset.site) { void this.copierPrompt(true); open(b.dataset.site, '_blank', 'noopener'); }
       if (b.dataset.v) { const m = +b.closest<HTMLElement>('.zone')!.dataset.m!; this.fixerVote(m, b.dataset.v as Vote); }
     };
@@ -277,7 +281,7 @@ export class Jeu {
     const r = this.enAttente; if (!r || this.phase !== 'delib') return; this.enAttente = null;
     this.couper(); this.phase = 'suite'; $('#delib')?.remove(); this.hud.classList.remove('cache'); this.info.classList.remove('cache'); this.outils.hidden = false;
     this.rapports.push(r); this.etat = r.apres; this.sauver();
-    this.monde.fixerHumeur(r.apres.ind); this.monde.vitesse = 0.05; this.monde.decalage = 0; this.ville.appliquer(r.apres, r, false);
+    this.monde.fixerHumeur(r.apres.ind); this.monde.vitesse = 0.05; this.monde.decalage = innerWidth < innerHeight ? 0.16 : 0; this.ville.appliquer(r.apres, r, false);
     const z = this.ville.cible; this.monde.viser(z ? { x: z.x * 0.75, y: 2, z: z.z * 0.75, dist: 36, tangage: 0.46 } : { x: 0, y: 2, z: 0, dist: 50, tangage: 0.45 });
     this.apres(5200, () => this.monde.viser({ x: 0, y: 1.5, z: 0, dist: DIST[r.apres.ere] - 8, tangage: 0.48 }));
     this.apres(450, () => this.majHud(true)); this.actualites(r.titres); this.ambianceSonore();
@@ -312,7 +316,7 @@ export class Jeu {
     this.ville.appliquer(this.etat, der, false);
     this.monde.fixerHumeurBrute({ utopie: { utopie: 1 }, dictature: { dictature: 1 }, guerre: { chaos: 1 }, effondrement: { abandon: 1 }, catastrophe: { smog: 1 }, exode: { abandon: 0.8 }, fragile: {} }[fin]);
     this.monde.fixerHeure(Math.floor(this.monde.tCible) + { utopie: 1.3, dictature: 0.8, guerre: 0.76, effondrement: 0.66, catastrophe: 0.6, exode: 0.79, fragile: 1.34 }[fin]);
-    document.body.classList.toggle('crise', fin === 'guerre'); this.ambianceSonore(); this.monde.decalage = 0; this.monde.vitesse = 0.06;
+    document.body.classList.toggle('crise', fin === 'guerre'); this.ambianceSonore(); this.monde.decalage = innerWidth < innerHeight ? 0.3 : 0; this.monde.vitesse = 0.06;
     this.ville.triade.verdict(fin === 'utopie' || fin === 'fragile'); this.monde.viser({ x: 0, y: 3, z: 0, dist: 74, tangage: 0.4 }); this.recentrer = true;
     if (fin === 'utopie' || fin === 'fragile') son.jouer('powerUp2', 0.6); else son.alarme(); son.choc(0.8);
     this.ui.append(ecranFin(this.config, this.rapports, fin, {
@@ -323,7 +327,7 @@ export class Jeu {
   }
   /** Sur l'écran de fin, la ville est cadrée à gauche du volet. */
   recentrer = false;
-  decalageX() { return this.phase === 'fin' ? 0.19 : this.phase === 'suite' && $('#suite') ? 0.09 : 0; }
+  decalageX() { return innerWidth < innerHeight ? 0 : this.phase === 'fin' ? 0.19 : this.phase === 'suite' && $('#suite') ? 0.09 : 0; }
 
   // ───────────── Commandes ─────────────
   private suivant() {
@@ -351,7 +355,7 @@ export class Jeu {
   private menu() { if (this.phase === 'titre') { $('.boite')?.remove(); return; } if (this.phase === 'fin' || this.rejeu) return this.titre(); this.confirmer('Revenir au menu ? La partie est sauvegardée.', 'Menu', () => this.titre()); }
   private muet() { const m = son.basculer(); $('#outils [data-o=muet]').innerHTML = m ? IC.muet : IC.son; toast(m ? 'Son coupé' : 'Son activé'); }
   private cine() { document.body.classList.toggle('cine'); }
-  private plein() { if (document.fullscreenElement) void document.exitFullscreen(); else void document.documentElement.requestFullscreen().catch(() => toast('Plein écran refusé : appuie sur F11.', true)); }
+  private plein() { if (document.fullscreenElement) void document.exitFullscreen(); else if (!document.documentElement.requestFullscreen) toast('Plein écran indisponible sur ce téléphone.', true); else void document.documentElement.requestFullscreen().catch(() => toast('Plein écran refusé : appuie sur F11.', true)); }
   private touche(e: KeyboardEvent) {
     const c = e.target as HTMLElement, champ = /INPUT|TEXTAREA/.test(c.tagName);
     if (e.ctrlKey && e.key === 'Enter' && this.phase === 'loi') { e.preventDefault(); return this.deliberer(); }

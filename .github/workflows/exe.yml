@@ -1,0 +1,28 @@
+name: Version Windows
+on:
+  push:
+    tags: ['v*']
+permissions:
+  contents: write
+jobs:
+  exe:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: bash
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+      - run: npm ci
+      - run: npm test
+      - run: npm run build
+      - run: |
+          mkdir paquet
+          cp dist/index.html electron/main.cjs electron/icone.ico electron/package.json paquet/
+          cp dist/index.html TRIADE.html
+          npx --yes electron-builder@26.18.0 --win portable -c electron/builder.json --publish never
+      - run: gh release create "$GITHUB_REF_NAME" sortie/TRIADE.exe TRIADE.html --title "TRIADE $GITHUB_REF_NAME" --notes-file electron/notes.md
+        env:
+          GH_TOKEN: ${{ github.token }}

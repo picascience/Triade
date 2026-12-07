@@ -1,0 +1,3 @@
+- **TRIADE.exe** : le jeu pour Windows, rien à installer. Si un écran bleu apparaît (le fichier n'est pas signé) : « Informations complémentaires » puis « Exécuter quand même ».
+- **TRIADE.html** : version de secours, s'ouvre dans Chrome ou Edge sans Internet.
+- En ligne, sur PC et téléphone : https://picascience.github.io/Triade/

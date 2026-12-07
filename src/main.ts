@@ -5,7 +5,7 @@ import { Particules } from './ville/particules';
 import { Ville } from './ville/ville';
 import { Jeu } from './ui/jeu';
 
-const charge = document.createElement('div'); charge.id = 'charge'; charge.innerHTML = 'TRIADE<div><i></i></div>'; document.body.append(charge);
+const charge = document.querySelector<HTMLElement>('#charge')!; charge.innerHTML = 'TRIADE<div><i></i></div>';
 const barre = charge.querySelector('i')!;
 
 async function demarrer() {

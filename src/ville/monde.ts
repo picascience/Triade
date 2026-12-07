@@ -42,6 +42,8 @@ export function humeur(i: Indicateurs): Humeur {
   };
 }
 
+/** Téléphone tenu droit : angle plus large pour garder toute la ville à l'écran. */
+const FOV_PORTRAIT = 62;
 export class Monde {
   renderer: THREE.WebGLRenderer; scene = new THREE.Scene(); camera = new THREE.PerspectiveCamera(34, 1, 1, 600);
   mat = habiller(new THREE.MeshLambertMaterial({ vertexColors: true }), true);
@@ -174,13 +176,17 @@ export class Monde {
   }
 
   private souris(c: HTMLCanvasElement) {
-    c.addEventListener('pointerdown', e => { this.glisse = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); });
+    const doigts = new Map<number, { x: number; y: number }>(); let ecart = 0;
+    const mesure = () => { const [p, q] = [...doigts.values()]; return Math.hypot(p.x - q.x, p.y - q.y); };
+    c.addEventListener('pointerdown', e => { doigts.set(e.pointerId, { x: e.clientX, y: e.clientY }); if (doigts.size === 2) ecart = mesure(); this.glisse = { x: e.clientX, y: e.clientY }; c.setPointerCapture(e.pointerId); });
     c.addEventListener('pointermove', e => {
-      if (!this.glisse) return;
+      if (doigts.has(e.pointerId)) doigts.set(e.pointerId, { x: e.clientX, y: e.clientY });
+      if (doigts.size === 2) { const n = mesure(); this.vise.dist = Math.max(20, Math.min(130, this.vise.dist * ecart / Math.max(1, n))); ecart = n; this.manuel = 4; return; } // pincer pour zoomer
+      if (!this.glisse || doigts.size > 1) return;
       this.vise.lacet -= (e.clientX - this.glisse.x) * 0.005; this.vise.tangage = Math.max(0.16, Math.min(1.3, this.vise.tangage + (e.clientY - this.glisse.y) * 0.004));
       this.glisse = { x: e.clientX, y: e.clientY }; this.manuel = 4;
     });
-    const fin = () => { this.glisse = null; };
+    const fin = (e: PointerEvent) => { doigts.delete(e.pointerId); const r = [...doigts.values()][0]; this.glisse = r ? { ...r } : null; };
     c.addEventListener('pointerup', fin); c.addEventListener('pointercancel', fin);
     c.addEventListener('wheel', e => { e.preventDefault(); this.vise.dist = Math.max(20, Math.min(130, this.vise.dist * Math.exp(e.deltaY * 0.0011))); this.manuel = 4; }, { passive: false });
   }
@@ -188,11 +194,13 @@ export class Monde {
   viser(p: Partial<typeof this.vise>) { if (this.manuel > 0 && p.lacet === undefined) { const { x, y, z } = { ...this.vise, ...p }; Object.assign(this.vise, { x, y, z, dist: p.dist ?? this.vise.dist }); return; } Object.assign(this.vise, p); }
   planLarge() { this.viser({ x: 0, y: 1.5, z: 0, dist: 90, tangage: 0.5 }); }
 
-  qualite = 1.5;
+  private fovBase = 0;
+  qualite = matchMedia('(pointer: coarse)').matches ? 1.25 : 1.5;
   taille() {
+    this.fovBase ||= this.camera.fov;
     const w = innerWidth, h = innerHeight;
     this.renderer.setPixelRatio(Math.min(devicePixelRatio, this.qualite)); this.renderer.setSize(w, h, false);
-    this.camera.aspect = w / h; this.camera.updateProjectionMatrix();
+    this.camera.aspect = w / h; this.camera.fov = w < h ? FOV_PORTRAIT : this.fovBase; this.camera.updateProjectionMatrix();
   }
   private niveau = 0;
   alleger() { this.niveau++; if (this.niveau === 1) this.qualite = 1; else if (this.niveau === 2) { this.soleil.shadow.mapSize.set(1024, 1024); this.soleil.shadow.map?.dispose(); this.soleil.shadow.map = null; } else if (this.niveau === 3) this.qualite = 0.75; else if (this.niveau === 4) this.soleil.castShadow = false; else return; this.taille(); }
